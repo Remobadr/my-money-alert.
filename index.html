@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142c42"><link rel="manifest" href="/manifest.webmanifest">
+<title>My Money Alert</title>
+<style>
+:root{--navy:#142c42;--blue:#24516d;--bg:#f3f6f9;--ink:#172b3a;--muted:#657786;--green:#168451;--line:#e1e8ee}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+main{max-width:720px;margin:28px auto;padding:16px}.top{background:linear-gradient(135deg,#142c42,#24516d);color:white;border-radius:22px;padding:24px;box-shadow:0 12px 30px #142c4222}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand h1{font-size:23px;margin:0}.status{font-size:12px;background:#d7f7e6;color:#11653d;padding:7px 11px;border-radius:20px;font-weight:700}
+.sub{color:#d7e5ef;margin:8px 0 0;font-size:14px}.amount{font-size:36px;font-weight:800;margin:22px 0 4px}.caption{font-size:13px;color:#d7e5ef}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:16px;box-shadow:0 5px 18px #142c4209}
+h2{font-size:18px;margin:0 0 16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}label{font-size:13px;font-weight:700;color:#405363}input,select,textarea{font:inherit;border:1px solid #d6e0e8;border-radius:11px;padding:12px;background:#fff;color:var(--ink);width:100%;outline:none}input:focus,select:focus,textarea:focus{border-color:#397da4;box-shadow:0 0 0 3px #397da41a}textarea{min-height:76px;resize:vertical}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}button{border:0;border-radius:12px;padding:13px 17px;font:inherit;font-weight:750;cursor:pointer}.primary{background:var(--green);color:white;flex:1}.secondary{background:#eaf1f6;color:#24465d;flex:1}.hint{font-size:12px;color:var(--muted);line-height:1.7;margin:12px 0 0}.preview{background:#f3f7fa;border:1px dashed #c7d6e1;padding:14px;border-radius:12px;line-height:1.8;font-size:14px}.log{color:var(--muted);font-size:13px;line-height:1.8;min-height:22px}.toast{display:none;margin-top:14px;padding:12px 14px;background:#e4f6ec;border:1px solid #b8e5cb;color:#12623b;border-radius:12px;font-size:14px}.toast.show{display:block}.foot{font-size:11px;color:#788895;text-align:center;margin:18px 0}
+@media(max-width:520px){main{margin:8px auto;padding:12px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.top{padding:20px}.amount{font-size:32px}}
+</style>
+</head>
+<body>
+<main>
+  <section class="top">
+    <div class="brand"><h1>🔔 My Money Alert</h1><span class="status">التنبيه جاهز</span></div>
+    <p class="sub">لوحة متابعة التنبيهات المالية</p>
+    <div class="amount" id="heroAmount">500 جنيه</div>
+    <div class="caption">المبلغ المستهدف · InstaPay</div>
+  </section>
+
+  <section class="card">
+    <h2>إعداد التنبيه</h2>
+    <div class="grid">
+      <div class="field"><label for="amount">المبلغ (جنيه)</label><input id="amount" type="number" min="0" step="0.01" value="500"></div>
+      <div class="field"><label for="sender">اسم المحوّل</label><input id="sender" value="أحمد محمد"></div>
+      <div class="field"><label for="source">مصدر التحويل</label>
+        <select id="source"><option>InstaPay</option><option>PayPal</option><option>My Fawry</option><option>Bank Al Ahly</option><option>My Etisalat</option><option>SMS</option></select>
+      </div>
+      <div class="field"><label for="enabled">حالة التنبيه</label><select id="enabled"><option value="yes">مفعّل</option><option value="no">متوقف</option></select></div>
+      <div class="field full"><label for="message">نص الرسالة المطلوب مطابقته</label><textarea id="message">تم تحويل مبلغ 500 جنيه من أحمد محمد</textarea></div>
+      <div class="field full"><label>معاينة التنبيه</label><div class="preview" id="preview">تم تحويل مبلغ 500 جنيه من أحمد محمد</div></div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="testBtn">🔔 إرسال إشعار تجريبي</button>
+      <button class="secondary" id="saveBtn">حفظ الإعداد</button>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <p class="hint">زر الإشعار التجريبي يرسل إشعارًا إلى المتصفح بعد منح الإذن، إذا كان الموقع يعمل عبر HTTPS أو localhost وكان المتصفح يدعم الإشعارات.</p>
+  </section>
+
+  <section class="card">
+    <h2>سجل النشاط</h2>
+    <div class="log" id="log">لم يتم إرسال إشعار تجريبي بعد.</div>
+  </section>
+  <p class="foot">نسخة تجريبية للواجهة — لا تتصل حاليًا بحساب InstaPay أو البنك ولا تتحقق من تحويلات حقيقية.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const VAPID_KEY_URL='/api/vapid-public-key';
+function updatePreview(){
+  const a=$('amount').value || '—', s=$('sender').value || '—';
+  $('preview').textContent=$('message').value || `تم تحويل مبلغ ${a} جنيه من ${s}`;
+  $('heroAmount').textContent=`${a} جنيه`;
+}
+['amount','sender','source','message','enabled'].forEach(id=>$(id).addEventListener('input',updatePreview));
+function showToast(t){$('toast').textContent=t;$('toast').classList.add('show');}
+function log(t){$('log').textContent=t;}
+function b64ToBytes(base64String){
+  const padding='='.repeat((4-base64String.length%4)%4);
+  const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
+  const raw=atob(base64); return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));
+}
+async function registerPush(){
+  if(!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error('المتصفح لا يدعم إشعارات Push.');
+  const reg=await navigator.serviceWorker.register('/sw.js');
+  const keyRes=await fetch(VAPID_KEY_URL);
+  if(!keyRes.ok) throw new Error('خادم الإشعارات غير مضبوط بعد.');
+  const {publicKey}=await keyRes.json();
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub){
+    const permission=await Notification.requestPermission();
+    if(permission!=='granted') throw new Error('لم يتم السماح بالإشعارات من المتصفح.');
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(publicKey)});
+  }
+  const saved=await fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sub)});
+  if(!saved.ok) throw new Error('تعذر حفظ اشتراك هذا الجهاز.');
+  return sub;
+}
+$('saveBtn').addEventListener('click',()=>{
+ const settings={amount:$('amount').value,sender:$('sender').value,source:$('source').value,message:$('message').value,enabled:$('enabled').value};
+ try{localStorage.setItem('myMoneyAlertSettings',JSON.stringify(settings));}catch(e){}
+ showToast('تم حفظ الإعداد على هذا المتصفح.');
+});
+$('testBtn').addEventListener('click',async()=>{
+ if($('enabled').value!=='yes'){showToast('التنبيه متوقف. غيّري الحالة إلى «مفعّل» أولًا.');return;}
+ const body=$('message').value || `تم تحويل مبلغ ${$('amount').value} جنيه من ${$('sender').value}`;
+ try{
+   await registerPush();
+   const res=await fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:'My Money Alert — إشعار تجريبي',body})});
+   const data=await res.json();
+   if(!res.ok) throw new Error(data.error||'تعذر إرسال الإشعار.');
+   showToast('تم إرسال طلب الإشعار التجريبي للأجهزة المسجّلة.');
+   log(`إشعار تجريبي: ${new Date().toLocaleString('ar-EG')} — ${body}`);
+ }catch(e){
+   showToast(e.message+' تأكدي أن الموقع منشور على Render عبر HTTPS وأن إعدادات الخادم مكتملة.');
+ }
+});
+(async()=>{
+ try{const saved=JSON.parse(localStorage.getItem('myMoneyAlertSettings')||'null');if(saved){for(const [k,v] of Object.entries(saved)){if($(k))$(k).value=v;}updatePreview();}}catch(e){}
+ if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
